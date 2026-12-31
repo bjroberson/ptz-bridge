@@ -105,6 +105,16 @@ class PresetManager:
             )
         return preset
 
+    async def _backend_preset(self, token: str) -> Preset | None:
+        presets = await self.backend.get_presets()
+        match = next((item for item in presets if item.token == token), None)
+        if match is None:
+            match = next(
+                (item for item in presets if item.name.lower() == token.lower()),
+                None,
+            )
+        return match
+
     async def goto_preset(self, token: str) -> None:
         logger.debug("goto preset %s", token)
         preset = None if self.backend.capabilities.presets else self._find(token)
@@ -136,16 +146,20 @@ class PresetManager:
                 )
                 await self._goto_home_preset()
                 return
+            if self.backend.capabilities.presets:
+                match = await self._backend_preset(token)
+                if match is not None:
+                    logger.warning(
+                        "homing failed for %s; recalling camera preset %s",
+                        token,
+                        match.token,
+                    )
+                    await self.backend.goto_preset(match.token)
+                    return
             logger.warning("homing failed for %s; leaving the camera in place", token)
             return
         if self.backend.capabilities.presets:
-            presets = await self.backend.get_presets()
-            match = next((item for item in presets if item.token == token), None)
-            if match is None:
-                match = next(
-                    (item for item in presets if item.name.lower() == token.lower()),
-                    None,
-                )
+            match = await self._backend_preset(token)
             if match is None:
                 raise BackendError(f"unknown preset {token}")
             await self.backend.goto_preset(match.token)
@@ -195,15 +209,9 @@ class PresetManager:
     async def _is_home(self, token: str) -> bool:
         if self.backend.capabilities.presets:
             try:
-                presets = await self.backend.get_presets()
+                match = await self._backend_preset(token)
             except BackendError:
                 return False
-            match = next((item for item in presets if item.token == token), None)
-            if match is None:
-                match = next(
-                    (item for item in presets if item.name.lower() == token.lower()),
-                    None,
-                )
             return match is not None and match.name.lower() == "home"
         preset = self._find(token)
         return preset is not None and preset.name.lower() == "home"

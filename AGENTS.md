@@ -8,7 +8,8 @@ Global OpenCode rules apply in addition to this file.
 ## Layout
 
 - `src/ptz_bridge/`: ONVIF server (`onvif/`), motion, presets, homing, config,
-  registry, CLI, and `backend/` adapters (`onvif`, `foscam`, `dvrip`, `fake`).
+  registry, CLI, and `backend/` adapters (`onvif`, `foscam`, `dvrip`,
+  `hi3510`, `fake`).
 - `tests/`: pytest suite, hermetic with no cameras or network.
 - `docs/`: architecture, backends, configuration, logging, troubleshooting.
 - `examples/`: `config.yaml` and `docker-compose.yaml`.

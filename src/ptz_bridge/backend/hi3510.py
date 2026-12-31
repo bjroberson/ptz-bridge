@@ -61,7 +61,7 @@ class Hi3510Backend:
                 f"hi3510 {script} {act} failed: HTTP {exc.response.status_code}"
             ) from None
         except httpx.HTTPError as exc:
-            raise BackendError(f"hi3510 {script} {act} failed: {type(exc).__name__}") from exc
+            raise BackendError(f"hi3510 {script} {act} failed: {type(exc).__name__}") from None
 
     async def get_status(self) -> PtzStatus:
         return PtzStatus(moving=self._moving)
@@ -116,6 +116,12 @@ def _direction(vx: float, vy: float) -> str | None:
 def build_hi3510(camera: CameraConfig) -> Hi3510Backend:
     if not camera.url:
         raise ValueError(f"{camera.name}: hi3510 requires url")
+    if "@" in camera.url:
+        # Do not repeat the URL here: it holds the password.
+        raise ValueError(
+            f"{camera.name}: hi3510 url must not contain credentials; "
+            "use username and password_env or password_file"
+        )
     return Hi3510Backend(
         camera.url,
         camera.username or "admin",

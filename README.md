@@ -53,8 +53,9 @@ leaving pan/tilt on ONVIF. See [configuration](docs/configuration.md#goolink-zoo
 ## Status
 
 Working: ONVIF façade, FOV translation, `MoveStatus`, virtual presets, ONVIF,
-Foscam, DVRIP, and GooLink zoom. Tested against Frigate 0.18 with a Fullhan
-garage PTZ, a Foscam R2, and a Xiongmai door camera.
+Foscam, DVRIP, hi3510, and GooLink zoom. Tested against Frigate 0.18 with a
+Fullhan garage PTZ, a Foscam R2, a Xiongmai door camera, and a WESECUU light
+bulb camera (hi3510).
 
 ## Quick start
 

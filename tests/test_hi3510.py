@@ -10,6 +10,7 @@ from ptz_bridge.backend.base import BackendError, Unsupported
 from ptz_bridge.backend.hi3510 import Hi3510Backend, _direction
 from ptz_bridge.config import CameraConfig
 from ptz_bridge.factory import build_backend
+from ptz_bridge.presets import PresetManager
 
 
 @pytest.fixture
@@ -105,6 +106,21 @@ async def test_home_preset(requests) -> None:
     ] * 2
 
 
+@pytest.mark.parametrize("token", ["4", "home"])
+async def test_failed_homing_recalls_the_home_preset(requests, token: str) -> None:
+    class FailingHomer:
+        async def home(self) -> bool:
+            return False
+
+    backend = Hi3510Backend("http://camera", home_preset=4)
+    manager = PresetManager(backend, mover=None, homer=FailingHomer(), home_preset=4)
+
+    await manager.goto_preset(token)
+
+    assert [request.url.path for request in requests] == ["/cgi-bin/hi3510/preset.cgi"]
+    assert dict(requests[0].url.params) == {"-act": "goto", "-number": "4"}
+
+
 async def test_http_error_does_not_expose_the_url(mock_http) -> None:
     mock_http(lambda _request: httpx.Response(400))
     backend = Hi3510Backend("http://user:secret@camera")
@@ -123,8 +139,10 @@ async def test_connection_error_is_a_backend_error(mock_http) -> None:
 
     mock_http(refuse)
     backend = Hi3510Backend("http://camera")
-    with pytest.raises(BackendError, match="hi3510 ptzctrl stop failed: ConnectError"):
+    with pytest.raises(BackendError, match="hi3510 ptzctrl stop failed: ConnectError") as caught:
         await backend.stop()
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__
 
 
 async def test_unsupported_operations() -> None:
@@ -153,3 +171,11 @@ def test_builder(configured: int | None, expected: int) -> None:
 def test_builder_requires_url() -> None:
     with pytest.raises(ValueError, match="requires url"):
         build_backend(CameraConfig(name="cam", port=1, driver="hi3510"))
+
+
+@pytest.mark.parametrize("url", ["http://user:secret@camera", "http://user:se/cret@camera"])
+def test_builder_rejects_credentials_in_url(url: str) -> None:
+    with pytest.raises(ValueError, match="must not contain credentials") as caught:
+        build_backend(CameraConfig(name="cam", port=1, driver="hi3510", url=url))
+    assert "user:" not in str(caught.value)
+    assert "cret" not in str(caught.value)

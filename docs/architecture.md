@@ -79,6 +79,8 @@ Current backends:
 
 - `onvif` — generic ONVIF, with no-auth, HTTP Digest, or WSSE UsernameToken.
 - `foscam` — Foscam CGI `CGIProxy.fcgi` commands.
+- `dvrip` — Xiongmai DVRIP/Sofia on TCP 34567.
+- `hi3510` — HiSilicon hi3510 CGI `ptzctrl.cgi` commands.
 - `fake` — tests.
 
 A backend for a new protocol is one class.

@@ -120,6 +120,41 @@ async def test_homing_failure_falls_back_to_camera_preset() -> None:
     assert "<tptz:PresetToken>3</tptz:PresetToken>" in FakeClient.calls[0][1]
 
 
+@pytest.mark.parametrize("token", ["1", "home"])
+@pytest.mark.parametrize("homed", [True, False])
+async def test_homing_failure_falls_back_to_backend_home_preset(token: str, homed: bool) -> None:
+    backend = FakeBackend()
+    await backend.set_preset("home")
+    backend.capabilities = Capabilities(
+        relative=False, absolute=False, presets=True, position=False
+    )
+    homer = FakeHomer(result=homed)
+    manager = PresetManager(backend, FakeMover(), homer=homer, home_preset=1)
+
+    await manager.goto_preset(token)
+
+    assert homer.calls == 1
+    assert [call for call in backend.calls if call[0] == "goto"] == (
+        [] if homed else [("goto", "1")]
+    )
+    assert FakeClient.calls == []
+
+
+async def test_homing_failure_without_backend_home_leaves_camera_alone() -> None:
+    backend = FakeBackend()
+    await backend.set_preset("side")
+    backend.capabilities = Capabilities(
+        relative=False, absolute=False, presets=True, position=False
+    )
+    homer = FakeHomer(result=False)
+    manager = PresetManager(backend, FakeMover(), homer=homer)
+
+    await manager.goto_preset("home")
+
+    assert homer.calls == 1
+    assert not any(call[0] == "goto" for call in backend.calls)
+
+
 async def test_homing_failure_without_preset_leaves_camera_alone() -> None:
     homer = FakeHomer(result=False)
     manager = make_manager(homer=homer)

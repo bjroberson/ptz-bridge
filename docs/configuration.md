@@ -63,6 +63,9 @@ cameras:
 | `calibration` | no | timing used to translate FOV moves into pulses |
 | `presets` | no | initial virtual presets |
 | `state_path` | no | JSON file for virtual presets |
+| `home_preset` | no | camera preset number to recall as `home`; `hi3510` defaults to `1`, other drivers also need `preset_url` |
+| `preset_url` | no | ONVIF PTZ endpoint that receives `GotoPreset` for `home_preset`; not needed for `hi3510` |
+| `preset_profile` | no | ONVIF profile token sent to `preset_url`; default `000` |
 | `manufacturer` / `model` | no | values returned by `GetDeviceInformation` |
 | `backend_move_status` | no | include the camera's pan/tilt `MoveStatus`; default `true` |
 
@@ -140,12 +143,14 @@ them for relative FOV moves.
 HiSilicon hi3510 CGI PTZ, found in some inexpensive cameras without ONVIF.
 Tested with a WESECUU light bulb camera (model `T-CP8040LF-W3M`).
 `url` is the camera base URL (for example `http://192.0.2.40`). `username`
-defaults to `admin` and the password to blank. The bridge pulses relative moves
-using `calibration`.
+defaults to `admin` and the password defaults to blank. Credentials embedded in
+`url` are rejected. The bridge pulses relative moves using `calibration`.
 
 The camera's preset list cannot be read, so only `home` is exposed. It recalls
-camera preset `home_preset` (default `1`); `preset_url` is not needed. Diagonal
-moves use the dominant axis because some cameras reject diagonal commands.
+camera preset `home_preset` (default `1`); `preset_url` is not needed.
+`SetPreset` and `RemovePreset` are not supported, so that preset must already be
+set on the camera. Diagonal moves use the dominant axis because some cameras
+reject diagonal commands.
 
 ## GooLink zoom
 
@@ -235,7 +240,8 @@ When a client recalls the `home` preset, the bridge fetches a live frame,
 measures the translation against the references, converts it to FOV units,
 moves, and repeats until the shift is inside `tolerance` pixels. If the view is
 too far off to recognise, it pans in `search_step` increments up to
-`search_reach` before falling back to dead reckoning.
+`search_reach`. If homing still fails, the bridge recalls the camera's own home
+preset when it has one, and otherwise leaves the camera in place.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
